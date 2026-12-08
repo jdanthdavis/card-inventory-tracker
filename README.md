@@ -1,0 +1,44 @@
+# Card Inventory Tracker
+
+Phone-first, offline PWA for tracking Pokémon card inventory at card shows.
+Data is stored only on the device (IndexedDB). There is no backend.
+
+```sh
+npm install
+npm run dev       # development server
+npm test          # unit tests
+npm run build     # type-check and build to dist/
+npm run preview   # serve the build, including the offline service worker
+```
+
+## Features
+
+- [x] 1. Quick add, remembering the last set and type
+- [x] 2. Bulk purchase with cost split
+- [x] 3. Search and filter, edit and delete
+- [x] 4. Record a sale
+- [x] 5. Record a trade
+- [x] 6. Profit summary
+- [x] 7. CSV export and import
+- [x] 8. Rules page in the app
+
+## Rules
+
+How the app behaves is written in [src/rules.md](src/rules.md), which the app's
+Rules tab displays. Update it whenever behavior changes.
+
+## Deploying
+
+Hosted as a Cloudflare Worker that serves the static build (`wrangler.jsonc`).
+There is no server code or database.
+
+To deploy on every push, connect this repo in the Cloudflare dashboard under
+Workers & Pages, with the Worker named `card-inventory-tracker`:
+
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+
+To deploy by hand instead: `npx wrangler login` once, then `npm run deploy`.
+
+The phone stores data per web address. Before changing the address, export a
+backup from the old one and import it into the new one.

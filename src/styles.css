@@ -1,0 +1,176 @@
+:root {
+  --bg: #f4f5f7;
+  --surface: #fff;
+  --text: #17191c;
+  --muted: #5c636e;
+  --line: #cfd3da;
+  --accent: #1d3557;
+  --accent-text: #fff;
+  --danger: #b3261e;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --surface: #1b1e24;
+    --text: #eceef1;
+    --muted: #a2a9b4;
+    --line: #3a3f49;
+    --accent: #8ab4f8;
+    --accent-text: #0b1a30;
+    --danger: #ff8a80;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+header, main { max-width: 32rem; margin: 0 auto; padding: 0 0.875rem; }
+header { padding-top: env(safe-area-inset-top); }
+h1 { font-size: 1.25rem; margin: 0.75rem 0; }
+h2 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+main { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+form { display: grid; gap: 0.75rem; }
+
+.field { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
+.field label { font-size: 0.8125rem; color: var(--muted); }
+.field em { font-size: 0.8125rem; font-style: normal; color: var(--danger); }
+/* 16px or larger stops iOS from zooming on focus. */
+input, button { font: inherit; font-size: 1rem; color: inherit; }
+input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.625rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+input[aria-invalid] { border-color: var(--danger); }
+.row { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+.row.three { grid-template-columns: 0.7fr 1fr 1fr; }
+
+button {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  touch-action: manipulation;
+}
+.choices { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.choices button { flex: 1; }
+button[aria-pressed='true'], button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+button.primary { width: 100%; min-height: 3.25rem; }
+button:disabled { opacity: 0.6; }
+
+/* Keeps the save button within thumb reach while scrolling the form. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0 calc(0.5rem + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.actions p { margin: 0; }
+.saved, .update { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.saved span { min-width: 0; overflow-wrap: anywhere; }
+.failure { color: var(--danger); }
+
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
+.items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem;
+  background: var(--surface);
+  border-radius: 0.5rem;
+}
+.items div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.items small { color: var(--muted); }
+.amounts { text-align: right; flex-shrink: 0; }
+
+header { padding-bottom: 0.75rem; }
+.bulk { display: grid; gap: 0.75rem; }
+.bulk h2 { margin: 0.75rem 0 0; }
+.row.even { grid-template-columns: 1fr 1fr; }
+.buttons { display: flex; gap: 0.5rem; }
+.buttons button { flex: 1; }
+.items.lines li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.hint { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.items.lines:empty + .hint { display: none; }
+
+/* On the bulk screen a floating Save button would cover the item being typed. */
+.bulk .actions { position: static; }
+.items.lines .buttons { display: flex; }
+
+.inventory { display: grid; gap: 0.75rem; }
+select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+.count { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--muted); }
+.items.pick li { padding: 0; }
+.items.pick button {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem;
+  border: 0;
+  text-align: left;
+}
+button.danger { color: var(--danger); border-color: var(--danger); }
+.actions .buttons button.primary { min-height: 3.25rem; }
+
+/* Keeps a field you jump to from landing underneath the floating save bar. */
+input { scroll-margin-bottom: 7rem; }
+
+/* Four screen tabs, and five payment methods, need to wrap cleanly. */
+header .choices button { padding: 0 0.25rem; white-space: nowrap; }
+.choices button { min-width: max-content; }
+.check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.check input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; }
+.line-head { display: flex !important; justify-content: space-between; gap: 0.75rem; }
+.line-controls { display: flex !important; align-items: end; gap: 0.5rem; }
+.line-controls > button { margin-left: auto; }
+.history { display: grid; gap: 0.5rem; }
+.history h2 { margin-bottom: 0; }
+.voided { opacity: 0.55; }
+input:disabled, button:disabled { opacity: 0.55; }
+
+.trade h2 { margin: 0.5rem 0 0; }
+.trade form { gap: 0.75rem; }
+
+/* Screen tabs in rows of four. */
+header .choices { display: grid; grid-template-columns: repeat(4, 1fr); }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 0.5rem; }
+th, td { padding: 0.5rem 0.625rem; font-weight: 400; text-align: left; }
+td { text-align: right; font-variant-numeric: tabular-nums; }
+tr.sub th { padding-left: 1.5rem; color: var(--muted); }
+tr.sub td { color: var(--muted); }
+tr.total, tr.net { border-top: 1px solid var(--line); }
+tr.total th, tr.total td, tr.net th, tr.net td { font-weight: 600; }
+tr.net th, tr.net td { font-size: 1.25rem; font-weight: 700; }
+.summary h2 { margin: 0.75rem 0 0; }
+
+.backup h2 { margin: 0.75rem 0 0; }
+.file { display: grid; gap: 0.375rem; }
+.file input { padding: 0.5rem; }
+.confirm { display: grid; gap: 0.5rem; padding: 0.75rem; background: var(--surface); border-radius: 0.5rem; }
+.confirm p { margin: 0; overflow-wrap: anywhere; }
+
+.rules details { background: var(--surface); border-radius: 0.5rem; padding: 0 0.75rem; }
+.rules summary { padding: 0.75rem 0; font-weight: 600; cursor: pointer; }
+.rules ul { margin: 0; padding: 0 0 0.75rem 1.125rem; display: grid; gap: 0.5rem; line-height: 1.4; }

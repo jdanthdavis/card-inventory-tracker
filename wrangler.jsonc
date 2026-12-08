@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "card-inventory-tracker",
+  "compatibility_date": "2026-12-08",
+  // Static files only: no Worker script, so there is no backend.
+  "assets": { "directory": "./dist" }
+}
