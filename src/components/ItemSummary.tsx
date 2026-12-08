@@ -13,8 +13,10 @@ export function ItemSummary({ item, stock }: { item: Item; stock: Stock }) {
       </div>
       <div className="amounts">
         <strong>{item.askingPriceCents === undefined ? '—' : formatMoney(item.askingPriceCents)}</strong>
-        <small>
-          {stock.onHand === 0
+        <small className={stock.oversold ? 'failure' : undefined}>
+          {stock.oversold
+            ? `Oversold by ${stock.oversold}`
+            : stock.onHand === 0
             ? 'Sold out'
             : `${stock.onHand} × cost ${formatMoney(Math.round(stock.costCents / stock.onHand))}`}
         </small>

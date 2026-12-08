@@ -1,6 +1,7 @@
 import { stockMap, stockOf } from '../domain/stock'
 import type { Item, ItemType } from '../domain/types'
 import { db, type Settings } from './db'
+import { remove } from './remove'
 
 export class DuplicateCertError extends Error {}
 export class ItemSoldError extends Error {}
@@ -57,6 +58,8 @@ export async function remember(item: Item): Promise<void> {
   ])
 }
 
+const certKey = (item: Item) => (item.type === 'slab' ? `${item.grader}\n${item.certNumber}` : '')
+
 export async function updateItem(item: Item): Promise<void> {
   await db.transaction('rw', db.items, db.transactions, db.acquisitions, async () => {
     // put() alone would bring back an item that had since been deleted.
@@ -68,20 +71,21 @@ export async function updateItem(item: Item): Promise<void> {
       before.totalCostCents !== item.totalCostCents
     const locked = stockChanged ? await lockReason(before) : ''
     if (locked) throw new ItemSoldError(locked)
-    await assertNewCert(item)
+    // Only a changed cert is checked, so two devices' duplicates stay editable.
+    if (certKey(item) !== certKey(before)) await assertNewCert(item)
     await db.items.put(item)
   })
 }
 
 export async function deleteItem(id: string): Promise<void> {
-  await db.transaction('rw', db.items, db.acquisitions, db.transactions, async () => {
+  await db.transaction('rw', db.items, db.acquisitions, db.transactions, db.tombstones, async () => {
     const item = await db.items.get(id)
     const locked = item ? await lockReason(item) : ''
     if (locked) throw new ItemSoldError(locked)
-    await db.items.delete(id)
+    await remove('items', [id])
     if (!item?.acquisitionId) return
     const left = await db.items.where('acquisitionId').equals(item.acquisitionId).count()
-    if (left === 0) await db.acquisitions.delete(item.acquisitionId)
+    if (left === 0) await remove('acquisitions', [item.acquisitionId])
   })
 }
 

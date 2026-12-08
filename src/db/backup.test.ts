@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { BackupError, exportCsv, importCsv } from '../domain/backup'
+import { BackupError, exportCsv, importCsv, oversoldNames, type BackupData } from '../domain/backup'
 import { readCsv, writeCsv } from '../domain/csv'
 import { draftToItem, emptyDraft, type ItemDraft } from '../domain/draft'
 import { readEverything, replaceEverything } from './backup'
@@ -20,6 +20,10 @@ function make(id: string, changes: Partial<ItemDraft>) {
   if (!result.ok) throw new Error(JSON.stringify(result.errors))
   return result.item
 }
+
+/** The data itself, without sync bookkeeping, which an import renews. */
+const content = (data: BackupData) =>
+  JSON.parse(JSON.stringify(data, (key, value) => (key === 'writtenAt' || key === 'editedAt' ? undefined : value)))
 
 const nasty = '=HYPERLINK("x"), "quoted"\nsecond line, Pokémon'
 
@@ -66,7 +70,7 @@ describe('backup', () => {
     await db.delete()
     await db.open()
     await replaceEverything(importCsv(csv))
-    expect(await readEverything()).toEqual(before)
+    expect(content(await readEverything())).toEqual(content(before))
   })
 
   it('replaces rather than merges, and drops unfinished drafts', async () => {
@@ -118,7 +122,7 @@ describe('backup', () => {
     expect(() => importCsv(edit('item', 'date', '12/8/2026'))).toThrow(/date/)
     expect(() => importCsv(edit('item', 'quantity', '0'))).toThrow(/quantity/)
     expect(() => importCsv(edit('transaction', 'payment_method', 'Card'))).toThrow(/payment_method/)
-    expect(() => importCsv(edit('line_out', 'quantity', '99', 'kept'))).toThrow(/more were sold/)
+    expect(oversoldNames(importCsv(edit('line_out', 'quantity', '99', 'kept')))).toEqual(['single'])
     expect(() => importCsv(without('meta'))).toThrow(/version/)
     expect(() => importCsv(without('item'))).toThrow(/not in the file/)
     expect(() => importCsv(without('line_out'))).toThrow(/lost its item rows/)

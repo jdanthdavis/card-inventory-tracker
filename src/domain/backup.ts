@@ -1,6 +1,6 @@
 import { readCsv, writeCsv } from './csv'
 import { parseMoney } from './money'
-import { stockMap } from './stock'
+import { stockMap, stockOf } from './stock'
 import {
   CONDITIONS,
   PAYMENT_METHODS,
@@ -268,12 +268,14 @@ function check(data: BackupData) {
   if (data.transactions.some((t) => t.linesOut.length === 0)) {
     throw new BackupError('A sale or trade has lost its item rows.')
   }
-  const items = new Map(data.items.map((item) => [item.id, item]))
-  for (const [id, sold] of stockMap(data.transactions)) {
-    const item = items.get(id)
-    if (!item) throw new BackupError('A sale or trade refers to an item that is not in the file.')
-    if (sold.quantity > item.quantityAcquired) {
-      throw new BackupError(`${item.name}: more were sold or traded than were acquired.`)
-    }
+  const items = new Set(data.items.map((item) => item.id))
+  for (const id of stockMap(data.transactions).keys()) {
+    if (!items.has(id)) throw new BackupError('A sale or trade refers to an item that is not in the file.')
   }
+}
+
+/** Allowed, but worth warning about before importing. */
+export function oversoldNames(data: BackupData): string[] {
+  const sold = stockMap(data.transactions)
+  return data.items.filter((item) => stockOf(item, sold).oversold > 0).map((item) => item.name)
 }

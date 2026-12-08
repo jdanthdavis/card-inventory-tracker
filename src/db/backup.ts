@@ -1,5 +1,7 @@
 import type { BackupData } from '../domain/backup'
 import { db } from './db'
+import { remove, tombstoneKey } from './remove'
+import { SYNCED } from './stamp'
 
 const tables = () => [db.items, db.acquisitions, db.transactions, db.shows, db.expenses, db.settings]
 
@@ -15,16 +17,27 @@ export async function readEverything(): Promise<BackupData> {
   })) as Promise<BackupData>
 }
 
-/** Swaps all data for the backup's. If anything fails, nothing changes. */
+/**
+ * Swaps all data for the backup's. If anything fails, nothing changes. Restored
+ * records are dated now and missing ones are marked deleted, so that syncing
+ * will carry the restore to other devices rather than undo it.
+ */
 export async function replaceEverything(data: BackupData): Promise<void> {
-  await db.transaction('rw', [...tables(), db.drafts], async () => {
-    // Unfinished drafts point at items that may no longer exist.
-    await Promise.all([...tables(), db.drafts].map((table) => table.clear()))
-    await db.items.bulkAdd(data.items)
-    await db.acquisitions.bulkAdd(data.acquisitions)
-    await db.transactions.bulkAdd(data.transactions)
-    await db.shows.bulkAdd(data.shows)
-    await db.expenses.bulkAdd(data.expenses)
+  await db.transaction('rw', [...tables(), db.drafts, db.tombstones], async () => {
+    const writtenAt = Date.now()
+    for (const name of SYNCED) {
+      const records = data[name].map(({ editedAt: _, ...record }) => ({ ...record, writtenAt }))
+      const kept = new Set(records.map((record) => record.id))
+      const current = (await db.table(name).toCollection().primaryKeys()) as string[]
+      await remove(name, current.filter((id) => !kept.has(id)))
+      await db.tombstones.bulkDelete([...kept].map((id) => tombstoneKey(name, id)))
+      await db.table(name).clear()
+      await db.table(name).bulkAdd(records)
+    }
+    // Settings and unfinished drafts belong to this device and are not synced.
+    // Drafts point at items that may no longer exist.
+    await db.settings.clear()
     await db.settings.bulkAdd(data.settings)
+    await db.drafts.clear()
   })
 }

@@ -20,15 +20,20 @@ export function stockMap(transactions: Transaction[]): Sold {
 
 export interface Stock {
   onHand: number
+  /** Units sold beyond what was acquired. Only syncing or a hand-made file can cause this. */
+  oversold: number
   /** Cost still held by the units on hand. */
   costCents: number
 }
 
 export function stockOf(item: Item, sold: Sold): Stock {
   const out = sold.get(item.id)
+  const left = item.quantityAcquired - (out?.quantity ?? 0)
+  // Never negative, so an oversold item simply can't be sold again.
   return {
-    onHand: item.quantityAcquired - (out?.quantity ?? 0),
-    costCents: item.totalCostCents - (out?.costCents ?? 0),
+    onHand: Math.max(0, left),
+    oversold: Math.max(0, -left),
+    costCents: left > 0 ? item.totalCostCents - (out?.costCents ?? 0) : 0,
   }
 }
 

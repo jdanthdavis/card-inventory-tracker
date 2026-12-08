@@ -3,6 +3,7 @@ import { shareRevenue } from '../domain/sale'
 import { costOfUnits, stockMap, stockOf, type Sold } from '../domain/stock'
 import type { Item, LineOut, PaymentMethod, Transaction } from '../domain/types'
 import { db } from './db'
+import { remove } from './remove'
 import { anySold, assertNewCert } from './items'
 
 export class SaleError extends Error {}
@@ -68,15 +69,15 @@ export async function recordSale(sale: NewSale): Promise<void> {
  * removed. The record is kept, marked as voided.
  */
 export async function voidTransaction(id: string, now = Date.now()): Promise<void> {
-  await db.transaction('rw', db.items, db.transactions, db.acquisitions, async () => {
+  await db.transaction('rw', db.items, db.transactions, db.acquisitions, db.tombstones, async () => {
     const record = await db.transactions.get(id)
     if (!record || record.voidedAt !== undefined) return
     const received = (record.linesIn ?? []).map((line) => line.itemId)
     if (await anySold(received)) {
       throw new SaleError('Something you received has since been sold or traded. Void that first.')
     }
-    await db.items.bulkDelete(received)
-    if (record.acquisitionId) await db.acquisitions.delete(record.acquisitionId)
+    await remove('items', received)
+    if (record.acquisitionId) await remove('acquisitions', [record.acquisitionId])
     await db.transactions.update(id, { voidedAt: now })
     // A slab bought back since would now be in stock twice; this aborts the void.
     for (const line of record.linesOut) {

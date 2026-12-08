@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { readEverything, replaceEverything } from '../db/backup'
-import { BackupError, exportCsv, importCsv, type BackupData } from '../domain/backup'
+import { BackupError, exportCsv, importCsv, oversoldNames, type BackupData } from '../domain/backup'
 import { today } from '../domain/date'
 
 const IMPORTED = 'imported'
@@ -113,6 +113,11 @@ export function Backup() {
       {pending && current && (
         <div className="confirm">
           <p><strong>{pending.name}</strong> has {describe(pending.data)}.</p>
+          {oversoldNames(pending.data).length > 0 && (
+            <p className="failure">
+              More were sold than acquired for: {oversoldNames(pending.data).join(', ')}.
+            </p>
+          )}
           <p className="failure">It will replace what's here now: {describe(current)}.</p>
           <div className="buttons">
             <button type="button" onClick={() => setPending(null)}>Cancel</button>

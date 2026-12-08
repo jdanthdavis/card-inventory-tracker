@@ -1,5 +1,6 @@
 import type { Expense, Show } from '../domain/types'
 import { db } from './db'
+import { remove } from './remove'
 
 /** Newest first. */
 export function allShows(): Promise<Show[]> {
@@ -24,8 +25,8 @@ export async function addShow(show: Show, tableFee?: Expense): Promise<number> {
 
 /** Removes the show only; its sales, trades and expenses are kept. */
 export async function removeShow(id: string): Promise<void> {
-  await db.transaction('rw', db.shows, db.expenses, db.transactions, async () => {
-    await db.shows.delete(id)
+  await db.transaction('rw', db.shows, db.expenses, db.transactions, db.tombstones, async () => {
+    await remove('shows', [id])
     const drop = (record: { showId?: string }) => {
       delete record.showId
     }
@@ -39,7 +40,7 @@ export async function addExpense(expense: Expense): Promise<void> {
 }
 
 export async function removeExpense(id: string): Promise<void> {
-  await db.expenses.delete(id)
+  await db.transaction('rw', db.expenses, db.tombstones, () => remove('expenses', [id]))
 }
 
 export async function ledger() {

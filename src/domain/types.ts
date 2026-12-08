@@ -8,7 +8,23 @@ export const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC', 'TAG', 'Other'] as const
 export const PAYMENT_METHODS = ['Cash', 'Venmo', 'PayPal', 'Zelle', 'Cash App'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
-interface ItemBase {
+/** Bookkeeping for syncing between devices. Filled in by the database. */
+export interface Synced {
+  /** When the whole record was written on a device: added or imported. */
+  writtenAt?: number
+  /** When each field changed since then. A field not listed dates from writtenAt. */
+  editedAt?: Record<string, number>
+}
+
+/** Remembers a deletion so it can reach other devices. */
+export interface Tombstone {
+  key: string
+  table: string
+  recordId: string
+  deletedAt: number
+}
+
+interface ItemBase extends Synced {
   id: string
   /** Product name for sealed items. */
   name: string
@@ -71,7 +87,7 @@ export interface LineIn {
   marketValueCents: number
 }
 
-export interface Transaction {
+export interface Transaction extends Synced {
   id: string
   kind: 'sale' | 'trade'
   date: string
@@ -91,7 +107,7 @@ export interface Transaction {
 }
 
 /** Items that arrived together and had one total cost split across them. */
-export interface Acquisition {
+export interface Acquisition extends Synced {
   id: string
   kind: 'bulk' | 'trade'
   date: string
@@ -100,7 +116,7 @@ export interface Acquisition {
   createdAt: number
 }
 
-export interface Show {
+export interface Show extends Synced {
   id: string
   name: string
   /** First day, YYYY-MM-DD. */
@@ -112,7 +128,7 @@ export interface Show {
 
 export type ExpenseCategory = 'table_fee' | 'other'
 
-export interface Expense {
+export interface Expense extends Synced {
   id: string
   date: string
   showId?: string
