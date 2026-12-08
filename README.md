@@ -32,11 +32,13 @@ Rules tab displays. Update it whenever behavior changes.
 Hosted as a Cloudflare Worker that serves the static build (`wrangler.jsonc`).
 There is no server code or database.
 
-To deploy on every push, connect this repo in the Cloudflare dashboard under
-Workers & Pages, with the Worker named `card-inventory-tracker`:
+The GitHub Actions workflow in `.github/workflows/deploy.yml` tests and builds
+every pull request, and deploys each push to `main`. It needs two repository
+secrets, each set with `gh secret set NAME`:
 
-- Build command: `npm run build`
-- Deploy command: `npx wrangler deploy`
+- `CLOUDFLARE_API_TOKEN`: an API token made from the "Edit Cloudflare Workers"
+  template.
+- `CLOUDFLARE_ACCOUNT_ID`: the account ID shown by `npx wrangler whoami`.
 
 To deploy by hand instead: `npx wrangler login` once, then `npm run deploy`.
 
