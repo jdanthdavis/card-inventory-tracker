@@ -54,7 +54,11 @@ export function Inventory() {
   const sets = [...new Set(items.map((item) => item.set).filter(Boolean))].sort((a, b) => a.localeCompare(b))
   // A set can disappear after an edit; don't stay filtered on it.
   const active = filters.set && !sets.includes(filters.set) ? { ...filters, set: '' } : filters
-  const visible = showSoldOut ? items : items.filter((item) => stockOf(item, sold).onHand > 0)
+  const visible = showSoldOut ? items : items.filter((item) => {
+        const { onHand, oversold } = stockOf(item, sold)
+        // Oversold items need attention, so they are never hidden.
+        return onHand > 0 || oversold > 0
+      })
   const found = searchItems(visible, active)
   const units = found.reduce((sum, item) => sum + stockOf(item, sold).onHand, 0)
 

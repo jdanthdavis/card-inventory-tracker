@@ -77,5 +77,7 @@
 - Import replaces all data; it does not merge. Unfinished entries are
   discarded.
 - A file with a problem is rejected and nothing changes.
+- A file showing more sold than you acquired is allowed, with a warning. Those
+  items are marked Oversold, and voiding the extra sale fixes them.
 - Don't re-save a backup from a spreadsheet. It can turn card numbers such as
   4/102 into dates, shorten long cert numbers and reformat dates.

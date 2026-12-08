@@ -38,7 +38,7 @@ describe('recordSale', () => {
     const [record] = await db.transactions.toArray()
     expect(record!.linesOut.map((line) => [line.valueCents, line.costCents])).toEqual([[800, 333], [7200, 5000]])
     expect(record!.cashInCents).toBe(8000)
-    expect(await stock('box')).toEqual({ onHand: 2, costCents: 667 })
+    expect(await stock('box')).toEqual({ onHand: 2, oversold: 0, costCents: 667 })
   })
 
   it('accounts for every cent of cost across partial sales and voids', async () => {
@@ -47,7 +47,7 @@ describe('recordSale', () => {
     await voidTransaction(first)
     await sell('box')
     await sell('box')
-    expect(await stock('box')).toEqual({ onHand: 0, costCents: 0 })
+    expect(await stock('box')).toEqual({ onHand: 0, oversold: 0, costCents: 0 })
     const live = (await db.transactions.toArray()).filter((t) => t.voidedAt === undefined)
     expect(live.reduce((sum, t) => sum + t.linesOut[0]!.costCents, 0)).toBe(1000)
     expect(await costs()).toHaveLength(4)

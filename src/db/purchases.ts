@@ -1,6 +1,7 @@
 import type { BulkState } from '../domain/bulk'
 import type { Acquisition, Item } from '../domain/types'
 import { db } from './db'
+import { remove } from './remove'
 import { anySold, assertNewCert, ItemSoldError, remember } from './items'
 
 /** Saves the purchase and its items and clears the draft, all or nothing. */
@@ -19,11 +20,11 @@ export async function savePurchase(acquisition: Acquisition, items: Item[]): Pro
 }
 
 export async function deletePurchase(id: string): Promise<void> {
-  await db.transaction('rw', db.items, db.acquisitions, db.transactions, async () => {
+  await db.transaction('rw', db.items, db.acquisitions, db.transactions, db.tombstones, async () => {
     const ids = await db.items.where('acquisitionId').equals(id).primaryKeys()
     if (await anySold(ids)) throw new ItemSoldError('Something from this purchase has sold, so it cannot be undone.')
-    await db.items.where('acquisitionId').equals(id).delete()
-    await db.acquisitions.delete(id)
+    await remove('items', ids)
+    await remove('acquisitions', [id])
   })
 }
 
